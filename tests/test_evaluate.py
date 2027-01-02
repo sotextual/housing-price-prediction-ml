@@ -33,6 +33,15 @@ class EvaluateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "SalePrice"):
             evaluate(self.path)
 
+    def test_duplicate_required_headers(self):
+        for name in ("Id", "SalePrice", "GrLivArea"):
+            with self.subTest(name=name):
+                ambiguous = self.rows.copy()
+                ambiguous.insert(len(ambiguous.columns), name, self.rows[name] + 1, allow_duplicates=True)
+                ambiguous.to_csv(self.path, index=False)
+                with self.assertRaisesRegex(ValueError, f"Duplicate required columns: {name}"):
+                    evaluate(self.path)
+
     def test_duplicate_ids(self):
         self.rows.loc[1, "Id"] = 0
         self.rows.to_csv(self.path, index=False)

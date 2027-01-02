@@ -24,8 +24,13 @@ TARGET = "SalePrice"
 
 def evaluate(path: Path, seed: int = 42) -> dict:
     raw = path.read_bytes()
-    data = pd.read_csv(io.BytesIO(raw))
     required = {"Id", TARGET, *FEATURES}
+    # Read the header as data before pandas silently renames duplicates (e.g. SalePrice.1).
+    header = pd.read_csv(io.BytesIO(raw), header=None, nrows=1, dtype=str, na_filter=False).iloc[0]
+    duplicates = required.intersection(header[header.duplicated()])
+    if duplicates:
+        raise ValueError(f"Duplicate required columns: {', '.join(sorted(duplicates))}")
+    data = pd.read_csv(io.BytesIO(raw))
     missing = required - set(data.columns)
     if missing:
         raise ValueError(f"Missing required columns: {', '.join(sorted(missing))}")
